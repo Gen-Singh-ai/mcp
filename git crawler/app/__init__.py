@@ -1,0 +1,1 @@
+"""Git crawler application layer."""

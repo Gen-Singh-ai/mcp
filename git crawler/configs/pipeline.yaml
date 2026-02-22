@@ -1,0 +1,16 @@
+repo: "Gen-Singh-ai/Git_crawler"
+branch: "main"
+github_access_token: ""
+github_api_url: "https://api.github.com"
+file_extension: ".hql"
+embedding_model: "BAAI/bge-large-en-v1.5"
+cross_encoder_model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+llm_model: "llama3"
+min_chunk_threshold: 1000
+fallback_chunk_size: 500
+fallback_chunk_overlap: 50
+max_context_tokens: 1500
+top_bm25: 20
+top_faiss: 6
+top_cross_encoder: 5
+artifacts_dir: "saved_models/embeddings"

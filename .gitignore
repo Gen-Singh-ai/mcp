@@ -1,0 +1,17 @@
+.venv/
+venv/
+.vscode/
+logs/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+
+# Keep nested repo metadata out of root repo
+git crawler/.git/
