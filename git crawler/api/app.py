@@ -1,3 +1,4 @@
+import asyncio
 from threading import Lock
 from typing import Any
 
@@ -41,11 +42,14 @@ def health() -> dict[str, str]:
 
 
 @app.post("/refresh")
-def refresh() -> dict[str, Any]:
+async def refresh() -> dict[str, Any]:
 	pipeline = _get_pipeline()
 	try:
-		with _pipeline_lock:
-			info = pipeline.refresh_ingestion_and_store_embeddings()
+		def _do_refresh() -> dict[str, Any]:
+			with _pipeline_lock:
+				return pipeline.refresh_ingestion_and_store_embeddings()
+
+		info = await asyncio.to_thread(_do_refresh)
 		return {"status": "success", "data": info}
 	except Exception as exc:
 		logger.exception("Refresh failed")
@@ -53,14 +57,17 @@ def refresh() -> dict[str, Any]:
 
 
 @app.post("/ask")
-def ask(request: QueryRequest) -> dict[str, Any]:
+async def ask(request: QueryRequest) -> dict[str, Any]:
 	pipeline = _get_pipeline()
 	try:
-		with _pipeline_lock:
-			if pipeline.retriever is None:
-				logger.info("Initializing pipeline lazily for /ask")
-				pipeline.initialize()
-			response = pipeline.ask(request.query.strip())
+		def _do_ask() -> dict[str, Any]:
+			with _pipeline_lock:
+				if pipeline.retriever is None:
+					logger.info("Initializing pipeline lazily for /ask")
+					pipeline.initialize()
+				return pipeline.ask(request.query.strip())
+
+		response = await asyncio.to_thread(_do_ask)
 		return {"status": "success", "data": response}
 	except Exception as exc:
 		logger.exception("Ask failed")
@@ -68,14 +75,17 @@ def ask(request: QueryRequest) -> dict[str, Any]:
 
 
 @app.post("/retrieve")
-def retrieve(request: QueryRequest) -> dict[str, Any]:
+async def retrieve(request: QueryRequest) -> dict[str, Any]:
 	try:
 		pipeline = _get_pipeline()
-		with _pipeline_lock:
-			if pipeline.retriever is None:
-				logger.info("Initializing pipeline lazily for /retrieve")
-				pipeline.initialize()
-			response = pipeline.retrieve(request.query.strip())
+		def _do_retrieve() -> dict[str, Any]:
+			with _pipeline_lock:
+				if pipeline.retriever is None:
+					logger.info("Initializing pipeline lazily for /retrieve")
+					pipeline.initialize()
+				return pipeline.retrieve(request.query.strip())
+
+		response = await asyncio.to_thread(_do_retrieve)
 		return {"status": "success", "data": response}
 	except Exception as exc:
 		logger.exception("Retrieve failed")
@@ -88,18 +98,22 @@ def list_tools() -> dict[str, Any]:
 
 
 @app.post("/tools/execute")
-def execute_tool(request: ToolExecuteRequest) -> dict[str, Any]:
+async def execute_tool(request: ToolExecuteRequest) -> dict[str, Any]:
 	try:
 		if request.name != "sql_retrieval_tool":
 			raise HTTPException(status_code=404, detail=f"Unknown tool: {request.name}")
 
 		payload = RetrievalToolInput(**request.arguments)
 		pipeline = _get_pipeline()
-		with _pipeline_lock:
-			if pipeline.retriever is None:
-				logger.info("Initializing pipeline lazily for /tools/execute")
-				pipeline.initialize()
-			response = pipeline.retrieve(payload.query.strip())
+
+		def _do_execute() -> dict[str, Any]:
+			with _pipeline_lock:
+				if pipeline.retriever is None:
+					logger.info("Initializing pipeline lazily for /tools/execute")
+					pipeline.initialize()
+				return pipeline.retrieve(payload.query.strip())
+
+		response = await asyncio.to_thread(_do_execute)
 		return {"status": "success", "data": response}
 	except HTTPException:
 		raise

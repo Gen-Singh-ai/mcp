@@ -32,6 +32,11 @@ class PipelineConfig:
     top_faiss: int = 6
     top_cross_encoder: int = 5
     artifacts_dir: str = "artifacts/embeddings"
+    io_max_workers: int = 8
+    chunk_process_workers: int = max(1, (os.cpu_count() or 2) - 1)
+    schema_process_workers: int = max(1, (os.cpu_count() or 2) - 1)
+    chunk_parallel_min_docs: int = 80
+    schema_parallel_min_chunks: int = 200
 
     @classmethod
     def from_yaml(cls, config_path: str | Path) -> "PipelineConfig":

@@ -14,3 +14,8 @@ top_bm25: 20
 top_faiss: 6
 top_cross_encoder: 5
 artifacts_dir: "saved_models/embeddings"
+io_max_workers: 8
+chunk_process_workers: 4
+schema_process_workers: 4
+chunk_parallel_min_docs: 80
+schema_parallel_min_chunks: 200
